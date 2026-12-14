@@ -8,12 +8,12 @@
 
   // ---------- where the object sits per section (hero, intro, work, skills, about, contact) ----------
   const T = MOB ? [
-    {x:0,    y:.12,  scale:.42, ring:.7},
-    {x:.15,  y:0,    scale:.54, ring:0},
-    {x:0,    y:0,    scale:.58, ring:0},
-    {x:0,    y:0,    scale:.56, ring:0},
-    {x:0,    y:0,    scale:.56, ring:0},
-    {x:0,    y:.95,  scale:.44, ring:.5},
+    {x:0,    y:-.7,  scale:.74, ring:.7},
+    {x:.55,  y:-1.7, scale:.48, ring:0},
+    {x:.6,   y:1.82, scale:.42, ring:0},
+    {x:.6,   y:1.82, scale:.42, ring:0},
+    {x:.6,   y:1.82, scale:.42, ring:0},
+    {x:.3,   y:1.2,  scale:.72, ring:.5},
   ] : [
     {x:2.15, y:.1,   scale:1.0, ring:.7},
     {x:2.6,  y:-.3,  scale:.72, ring:0},
@@ -24,12 +24,6 @@
   ];
   Object.assign(S, T[0]);
 
-  // ---------- header scroll blur ----------
-  const bar = $('#bar'), gl = $('#gl');
-  const syncBar = () => bar && bar.classList.toggle('scrolled', (window.scrollY || document.documentElement.scrollTop) > 40);
-  syncBar();
-  addEventListener('scroll', syncBar, {passive: true});
-
   // ---------- name: split into letters ----------
   const fontsReady = (document.fonts && document.fonts.load) ? Promise.all([document.fonts.load('800 100px "Syne"'), document.fonts.ready]).catch(()=>{}) : Promise.resolve();
   $$('.name .nl').forEach(l => { const em = l.querySelector('em'); const txt = l.firstChild.textContent;
@@ -37,15 +31,13 @@
 
   const nameEl = $('.name');
   function fitName(){
-    const curFs = parseFloat(getComputedStyle(nameEl).fontSize) || 100;
+    nameEl.style.fontSize = '100px';
     const w = Math.max(...[...nameEl.querySelectorAll('.nl')].map(l => { const cs = l.querySelectorAll('.c'); return cs[cs.length-1].getBoundingClientRect().right - cs[0].getBoundingClientRect().left; }));
-    let fs = curFs * nameEl.clientWidth / w * .98;
+    let fs = 100 * nameEl.clientWidth / w * .98;
     if (!MOB) fs = Math.min(fs, innerHeight * .26);
-    if (Math.abs(fs - curFs) > 1) nameEl.style.fontSize = fs.toFixed(1) + 'px';
+    nameEl.style.fontSize = fs.toFixed(1) + 'px';
   }
-  fontsReady.then(fitName);
-  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', fitName);
-  addEventListener('resize', fitName);
+  fontsReady.then(fitName); addEventListener('resize', fitName);
 
   // ---------- which shape belongs to where the reader is ----------
   const secs = $$('[data-shape]'), projEls = $$('.proj');
@@ -55,9 +47,6 @@
     const mid = innerHeight * .5;
     let sec = secs[0];
     for (const el of secs) { const r = el.getBoundingClientRect(); if (r.top <= mid) sec = el; }
-    if (MOB && gl) {
-      gl.classList.toggle('mob-dim', sec.id !== 'top' && sec.id !== 'contact');
-    }
     if (sec.id === 'work') {
       let best = null, bd = 1e9;
       for (const p of projEls) { const r = p.getBoundingClientRect(); const c = (r.top + r.bottom)/2, d = Math.abs(c - mid);
@@ -108,7 +97,7 @@
 
   // ---------- start the 3D after first paint ----------
   const idle = window.requestIdleCallback || (f => setTimeout(f, 50));
-  addEventListener('load', () => fontsReady.then(() => setTimeout(() => idle(() => { try { B.init(); } catch (e) { console.warn(e); } }, {timeout: 800}), 300)));
+  addEventListener('load', () => idle(() => { try { B.init(); } catch (e) { console.warn(e); } }, {timeout: 300}));
 
   if (RM) {
     const place = () => { const i = Math.max(0, secs.findIndex(el => el.getBoundingClientRect().top > innerHeight*.5) - 1); Object.assign(S, T[i < 0 ? secs.length - 1 : i]); updateShape(); B.render && B.render(); };
@@ -118,56 +107,54 @@
   }
 
   // ---------- motion ----------
-  function initMotion(){
-    if (initMotion.done) return; initMotion.done = true;
-    gsap.registerPlugin(ScrollTrigger);
-    lenis = new Lenis({lerp: .09});
-    lenis.on('scroll', () => { ScrollTrigger.update(); syncBar(); });
-    gsap.ticker.add(t => lenis.raf(t*1000)); gsap.ticker.lagSmoothing(0);
-    $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const h = a.getAttribute('href'); if (h.length > 1) { e.preventDefault(); lenis.scrollTo(h, {duration: 1.6}); } }));
+  gsap.registerPlugin(ScrollTrigger);
+  lenis = new Lenis({lerp: .09});
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add(t => lenis.raf(t*1000)); gsap.ticker.lagSmoothing(0);
+  $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => { const h = a.getAttribute('href'); if (h.length > 1) { e.preventDefault(); lenis.scrollTo(h, {duration: 1.6}); } }));
 
-    let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => ScrollTrigger.refresh(), 200); });
-    gsap.ticker.add(updateShape);
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => ScrollTrigger.refresh(), 200); });
+  gsap.ticker.add(updateShape);
 
-    // split words into masked spans (one reveal language everywhere)
-    const splitWords = el => { const txt = el.innerHTML.trim(); el.innerHTML = txt.split(/\s+/).map(w => `<span class="ln" style="display:inline-block"><span>${w}</span></span>`).join(' '); return el.querySelectorAll('.ln>span'); };
-    const reveal = (targets, trigger, extra = {}) => gsap.from(targets, Object.assign({yPercent: 105, duration: 1.1, ease: EASE, stagger: .04, scrollTrigger: {trigger, start: 'top 85%'}}, extra));
-    const rise = (targets, trigger, extra = {}) => gsap.from(targets, Object.assign({y: 28, opacity: 0, duration: 1.1, ease: EASE, stagger: .06, scrollTrigger: {trigger, start: 'top 88%'}}, extra));
+  // split words into masked spans (one reveal language everywhere)
+  const splitWords = el => { const txt = el.innerHTML.trim(); el.innerHTML = txt.split(/\s+/).map(w => `<span class="ln" style="display:inline-block"><span>${w}</span></span>`).join(' '); return el.querySelectorAll('.ln>span'); };
+  const reveal = (targets, trigger, extra = {}) => gsap.from(targets, Object.assign({yPercent: 105, duration: 1.1, ease: EASE, stagger: .04, scrollTrigger: {trigger, start: 'top 85%'}}, extra));
+  const rise = (targets, trigger, extra = {}) => gsap.from(targets, Object.assign({y: 28, opacity: 0, duration: 1.1, ease: EASE, stagger: .06, scrollTrigger: {trigger, start: 'top 88%'}}, extra));
 
-    // hero text paints immediately; only scrub-fade on scroll
-    gsap.to('.name', {yPercent: -18, opacity: 0, ease: 'none', scrollTrigger: {trigger: '.hero', start: 'top top', end: '80% top', scrub: true}});
-    gsap.to('.hero-foot', {y: -60, opacity: 0, ease: 'none', scrollTrigger: {trigger: '.hero', start: 'top top', end: '60% top', scrub: true}});
+  // hero intro
+  const roleWords = $$('.role .m').flatMap(splitWordsArr => [...splitWords(splitWordsArr)]);
+  gsap.from(roleWords, {yPercent: 105, duration: 1.2, ease: EASE, stagger: .04, delay: .25});
+  gsap.from('.status, .bar', {opacity: 0, y: -8, duration: 1.2, ease: EASE, delay: .5});
+  gsap.set('.name .c', {yPercent: 110});
+  fontsReady.then(() => gsap.to('.name .c', {yPercent: 0, duration: 1.4, ease: EASE, stagger: .035, delay: .1}));
+  gsap.to('.name', {yPercent: -18, opacity: 0, ease: 'none', scrollTrigger: {trigger: '.hero', start: 'top top', end: '80% top', scrub: true}});
+  gsap.to('.hero-foot', {y: -60, opacity: 0, ease: 'none', scrollTrigger: {trigger: '.hero', start: 'top top', end: '60% top', scrub: true}});
 
-    // section reveals
-    reveal(splitWords($('.lead')), '.lead', {stagger: .025});
-    rise('.stats li', '.stats');
-    $$('.label').forEach(l => rise(l, l));
-    setTimeout(() => {
-      $$('.proj').forEach(p => rise(p.querySelectorAll('.p-n,.p-name,.p-line,.p-stack,.p-tag'), p, {stagger: .05}));
-      $$('.sk>div').forEach(d => rise(d, d));
-      $$('.rows li').forEach(d => rise(d, d));
-      rise('.certs', '.certs');
-      reveal('.big .ln>span', '.big', {stagger: .08, duration: 1.3});
-      rise('.mail, .reply-note, .links li, .foot', '.mail', {stagger: .06});
+  // section reveals
+  reveal(splitWords($('.lead')), '.lead', {stagger: .025});
+  rise('.stats li', '.stats');
+  $$('.label').forEach(l => rise(l, l));
+  $$('.proj').forEach(p => rise(p.querySelectorAll('.p-n,.p-name,.p-line,.p-tag'), p, {stagger: .05}));
+  $$('.sk>div').forEach(d => rise(d, d));
+  $$('.rows li').forEach(d => rise(d, d));
+  rise('.certs', '.certs');
+  reveal('.big .ln>span', '.big', {stagger: .08, duration: 1.3});
+  rise('.mail, .links li, .foot', '.mail', {stagger: .06});
 
-      // counters
-      $$('.stats b').forEach(b => { const o = {v: 0}, n = +b.dataset.count, pfx = b.dataset.prefix || ''; gsap.to(o, {v: n, duration: 1.8, ease: EASE, onUpdate: () => b.textContent = pfx + Math.round(o.v).toLocaleString('en-US'), scrollTrigger: {trigger: b, start: 'top 90%', once: true}}); });
+  // counters
+  $$('.stats b').forEach(b => { const o = {v: 0}, n = +b.dataset.count; gsap.to(o, {v: n, duration: 1.8, ease: EASE, onUpdate: () => b.textContent = Math.round(o.v), scrollTrigger: {trigger: b, start: 'top 90%', once: true}}); });
 
-      // object position handoffs between sections — scrubbed, same easing
-      secs.forEach((sec, i) => { if (!i) return;
-        gsap.fromTo(S, {...T[i-1]}, {...T[i], ease: 'power2.inOut', immediateRender: false,
-          scrollTrigger: {trigger: sec, start: 'top 95%', end: 'top 30%', scrub: 1.2}}); });
+  // object position handoffs between sections — scrubbed, same easing
+  secs.forEach((sec, i) => { if (!i) return;
+    gsap.fromTo(S, {...T[i-1]}, {...T[i], ease: 'power2.inOut', immediateRender: false,
+      scrollTrigger: {trigger: sec, start: 'top 95%', end: 'top 30%', scrub: 1.2}}); });
 
-      // hovering (mouse) or tapping (touch) a project morphs the object into it
-      projEls.forEach(p => {
-        p.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' || FINE) hoverShape = p.dataset.p; });
-        p.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' || FINE) hoverShape = null; });
-        p.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') hoverShape = p.dataset.p; });
-      });
-      if (!FINE) addEventListener('scroll', () => { hoverShape = null; }, {passive: true});
+  // desktop: hovering a project morphs the object into it
+  if (FINE) projEls.forEach(p => {
+    p.addEventListener('pointerenter', () => { hoverShape = p.dataset.p; });
+    p.addEventListener('pointerleave', () => { hoverShape = null; });
+  });
 
-      ScrollTrigger.sort(); ScrollTrigger.refresh();
-    }, 30);
-  }
-  idle(() => initMotion(), {timeout: 200});
+  ScrollTrigger.sort(); ScrollTrigger.refresh();
+  addEventListener('load', () => ScrollTrigger.refresh());
 })();
