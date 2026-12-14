@@ -113,6 +113,8 @@ dd{font-size:clamp(17px,4.6vw,26px);font-weight:400;letter-spacing:-.015em;line-
 .links{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 .links a{display:inline-block;font-size:14px;padding:11px 16px;border:1px solid var(--line);border-radius:99px;transition:background .6s var(--ease),color .6s var(--ease),border-color .6s var(--ease)}
 .links a:hover{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.links .phone-blur{pointer-events:none;user-select:none}
+.links .phone-blur span{display:inline-block;filter:blur(5px)}
 .foot{display:flex;justify-content:space-between;align-items:center;margin-top:64px;font-size:11px;color:var(--dim)}
 .term-hint{font:inherit;color:var(--dim);opacity:.6;transition:opacity .4s}
 .term-hint:hover{opacity:1}
