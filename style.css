@@ -16,7 +16,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 :focus-visible{outline:2px solid var(--blue);outline-offset:3px}
 .mono,.label,time,.p-n,.p-tag,dt,.status,.foot,kbd{font-family:var(--mono)}
 
-#gl{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:0;display:block;opacity:0;transition:opacity 1.2s var(--ease)}
+#gl{position:fixed;inset:0;width:100%;height:100vh;height:100lvh;z-index:0;display:block;opacity:0;transition:opacity 1.2s var(--ease);pointer-events:none}
 #gl.on{opacity:1}
 main{position:relative;z-index:1}
 
@@ -26,6 +26,8 @@ main{position:relative;z-index:1}
   body.cur, body.cur a, body.cur button{cursor:none}
   .cursor{display:block;position:fixed;left:0;top:0;z-index:90;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--fg);mix-blend-mode:difference;pointer-events:none;transition:width .5s var(--ease),height .5s var(--ease),margin .5s var(--ease)}
   .cursor.big{width:56px;height:56px;margin:-28px}
+  .cursor.grab{width:22px;height:22px;margin:-11px;background:transparent;border:1.5px solid var(--fg);mix-blend-mode:difference}
+  body.sym-hit{cursor:none}
 }
 
 /* bar */
